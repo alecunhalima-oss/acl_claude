@@ -5,8 +5,9 @@ export default auth((req) => {
   const isLoggedIn = !!req.auth;
   const isAuthRoute = req.nextUrl.pathname.startsWith("/login");
   const isApiAuthRoute = req.nextUrl.pathname.startsWith("/api/auth");
+  const isSetupRoute = req.nextUrl.pathname.startsWith("/setup");
 
-  if (isApiAuthRoute) return NextResponse.next();
+  if (isApiAuthRoute || isSetupRoute) return NextResponse.next();
 
   if (isAuthRoute) {
     if (isLoggedIn) return NextResponse.redirect(new URL("/", req.nextUrl));
