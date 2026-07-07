@@ -191,3 +191,19 @@ export async function deleteInspectionPhoto(photoId: string, inspectionId: strin
   await deletePhotoFile(photo.filePath);
   revalidatePath(`/vistorias/${inspectionId}`);
 }
+
+export async function deleteInspection(id: string) {
+  const inspection = await prisma.inspection.findUnique({
+    where: { id },
+    include: { photos: { select: { filePath: true } } },
+  });
+  if (!inspection) redirect("/vistorias");
+
+  const clientId = inspection.clientId;
+  await prisma.inspection.delete({ where: { id } });
+  await Promise.all(inspection.photos.map((p) => deletePhotoFile(p.filePath)));
+
+  revalidatePath("/vistorias");
+  revalidatePath(`/clientes/${clientId}`);
+  redirect(`/clientes/${clientId}`);
+}

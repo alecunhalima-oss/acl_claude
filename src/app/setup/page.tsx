@@ -1,6 +1,6 @@
-import Image from "next/image";
 import { prisma } from "@/lib/prisma";
 import { SetupForm } from "./setup-form";
+import { AclLogo } from "@/components/acl-logo";
 
 export default async function SetupPage({
   searchParams,
@@ -17,13 +17,9 @@ export default async function SetupPage({
     <div className="flex min-h-screen flex-1 items-center justify-center bg-acl-navy-dark px-4 py-12">
       <div className="w-full max-w-sm rounded-2xl bg-white p-8 shadow-xl">
         <div className="mb-6 flex flex-col items-center gap-2">
-          <Image
-            src="/brand/acl-logo.png"
-            alt="ACL Soluções Contra Incêndio"
-            width={96}
-            height={96}
-            priority
-          />
+          <div className="flex h-20 w-20 items-center justify-center rounded-2xl bg-white p-2 ring-1 ring-zinc-100">
+            <AclLogo size={64} />
+          </div>
           <h1 className="text-xl font-bold text-acl-navy">ACL 360</h1>
           <p className="text-sm text-zinc-500">Configuração inicial</p>
         </div>

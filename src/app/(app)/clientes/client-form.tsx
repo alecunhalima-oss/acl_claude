@@ -62,6 +62,26 @@ export function ClientForm({
           defaultValue={initial?.projetoTecnicoNumero ?? ""}
         />
       </div>
+      <Field
+        label="Área construída (m²)"
+        name="areaConstruidaM2"
+        defaultValue={
+          initial?.areaConstruidaM2 != null ? String(initial.areaConstruidaM2) : ""
+        }
+      />
+      <div className="flex flex-col gap-1">
+        <label htmlFor="observacoes" className="text-sm font-medium text-zinc-700">
+          Observações
+        </label>
+        <textarea
+          id="observacoes"
+          name="observacoes"
+          rows={3}
+          defaultValue={initial?.observacoes ?? ""}
+          placeholder="Ex: edificações, área total, situação do projeto técnico..."
+          className="rounded-lg border border-zinc-300 px-3 py-2 text-sm focus:border-acl-navy focus:outline-none focus:ring-1 focus:ring-acl-navy"
+        />
+      </div>
 
       {state?.error && <p className="text-sm text-acl-red">{state.error}</p>}
 

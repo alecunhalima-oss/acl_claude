@@ -19,6 +19,13 @@ function readClientData(formData: FormData) {
     avcbAnteriorNumero: String(formData.get("avcbAnteriorNumero") ?? "").trim() || null,
     projetoTecnicoNumero:
       String(formData.get("projetoTecnicoNumero") ?? "").trim() || null,
+    areaConstruidaM2: (() => {
+      const v = String(formData.get("areaConstruidaM2") ?? "").trim();
+      if (!v) return null;
+      const n = Number(v.replace(",", "."));
+      return Number.isNaN(n) ? null : n;
+    })(),
+    observacoes: String(formData.get("observacoes") ?? "").trim() || null,
   };
 }
 
@@ -52,4 +59,21 @@ export async function updateClient(
   revalidatePath("/clientes");
   revalidatePath(`/clientes/${id}`);
   redirect(`/clientes/${id}`);
+}
+
+export async function deleteClient(id: string) {
+  // Photos on disk/blob for this client's inspections are removed first;
+  // the DB rows cascade automatically (Inspection.onDelete: Cascade).
+  const photos = await prisma.photo.findMany({
+    where: { inspection: { clientId: id } },
+    select: { filePath: true },
+  });
+
+  await prisma.client.delete({ where: { id } });
+
+  const { deletePhotoFile } = await import("@/lib/storage");
+  await Promise.all(photos.map((p) => deletePhotoFile(p.filePath)));
+
+  revalidatePath("/clientes");
+  redirect("/clientes");
 }
