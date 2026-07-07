@@ -2,6 +2,7 @@ import { redirect } from "next/navigation";
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { ProfileForms } from "./profile-forms";
+import { LogoutButton } from "./logout-button";
 
 export default async function PerfilPage() {
   const session = await auth();
@@ -30,6 +31,8 @@ export default async function PerfilPage() {
           role: user.role,
         }}
       />
+
+      <LogoutButton />
     </div>
   );
 }
