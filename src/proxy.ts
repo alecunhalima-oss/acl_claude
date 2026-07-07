@@ -22,5 +22,7 @@ export default auth((req) => {
 });
 
 export const config = {
-  matcher: ["/((?!_next/static|_next/image|favicon.ico).*)"],
+  // Exclude public brand assets and any file with an extension (png/jpg/svg/...)
+  // so static assets are served without being caught by the auth redirect.
+  matcher: ["/((?!_next/static|_next/image|favicon.ico|brand/|.*\\.[^/]+$).*)"],
 };
