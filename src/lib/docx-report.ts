@@ -29,10 +29,24 @@ const FOOTER_CONTACT =
 
 type InspectionWithRelations = Inspection & { photos: Photo[]; client: Client };
 
-async function loadImage(
+async function loadImageFromDisk(
   absolutePath: string
 ): Promise<{ buffer: Buffer; width: number; height: number; type: "jpg" | "png" | "gif" | "bmp" }> {
   const buffer = await readFile(absolutePath);
+  return parseImageBuffer(buffer);
+}
+
+async function loadImageFromUrl(
+  url: string
+): Promise<{ buffer: Buffer; width: number; height: number; type: "jpg" | "png" | "gif" | "bmp" }> {
+  const response = await fetch(url);
+  const buffer = Buffer.from(await response.arrayBuffer());
+  return parseImageBuffer(buffer);
+}
+
+function parseImageBuffer(
+  buffer: Buffer
+): { buffer: Buffer; width: number; height: number; type: "jpg" | "png" | "gif" | "bmp" } {
   const dimensions = imageSize(buffer);
   const rawType = (dimensions.type ?? "jpg").toLowerCase();
   const type: "jpg" | "png" | "gif" | "bmp" =
@@ -60,9 +74,9 @@ function fitBox(
 }
 
 async function photoImageRun(filePath: string, maxWidth: number, maxHeight: number) {
-  const relative = filePath.replace(/^\/api\/uploads\//, "");
-  const absolutePath = path.join(UPLOADS_ROOT, relative);
-  const img = await loadImage(absolutePath);
+  const img = filePath.startsWith("http")
+    ? await loadImageFromUrl(filePath)
+    : await loadImageFromDisk(path.join(UPLOADS_ROOT, filePath.replace(/^\/api\/uploads\//, "")));
   const size = fitBox(img.width, img.height, maxWidth, maxHeight);
   return new ImageRun({ type: img.type, data: img.buffer, transformation: size });
 }
@@ -599,7 +613,7 @@ export async function generateInspectionDocx(
   inspection: InspectionWithRelations
 ): Promise<Buffer> {
   const logoPath = path.join(process.cwd(), "public", "brand", "acl-logo.png");
-  const logo = await loadImage(logoPath);
+  const logo = await loadImageFromDisk(logoPath);
 
   const photosBySection = new Map<SecaoFoto, Photo[]>();
   for (const photo of inspection.photos) {

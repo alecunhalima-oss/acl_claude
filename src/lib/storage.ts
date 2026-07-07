@@ -1,10 +1,10 @@
-import { mkdir, writeFile } from "fs/promises";
+import { mkdir, unlink, writeFile } from "fs/promises";
 import path from "path";
 import { randomUUID } from "crypto";
 
-// Deliberately outside `public/`: Next.js production builds don't reliably
-// serve files written to `public/` after build time, so uploads are stored
-// in their own runtime directory and served through /api/uploads instead.
+// Local disk fallback for development. On Vercel (or whenever
+// BLOB_READ_WRITE_TOKEN is set), photos go to Vercel Blob instead, since
+// serverless deployments don't have a persistent/shared filesystem.
 export const UPLOADS_ROOT = path.join(process.cwd(), "storage", "uploads");
 
 function extensionFor(file: File): string {
@@ -15,13 +15,40 @@ function extensionFor(file: File): string {
   return ".jpg";
 }
 
-export async function savePhoto(inspectionId: string, file: File): Promise<string> {
+async function saveToLocalDisk(
+  inspectionId: string,
+  filename: string,
+  buffer: Buffer
+): Promise<string> {
   const dir = path.join(UPLOADS_ROOT, inspectionId);
   await mkdir(dir, { recursive: true });
+  await writeFile(path.join(dir, filename), buffer);
+  return `/api/uploads/${inspectionId}/${filename}`;
+}
 
+export async function savePhoto(inspectionId: string, file: File): Promise<string> {
   const filename = `${randomUUID()}${extensionFor(file)}`;
   const buffer = Buffer.from(await file.arrayBuffer());
-  await writeFile(path.join(dir, filename), buffer);
 
-  return `/api/uploads/${inspectionId}/${filename}`;
+  if (process.env.BLOB_READ_WRITE_TOKEN) {
+    const { put } = await import("@vercel/blob");
+    const blob = await put(`vistorias/${inspectionId}/${filename}`, buffer, {
+      access: "public",
+      contentType: file.type || undefined,
+    });
+    return blob.url;
+  }
+
+  return saveToLocalDisk(inspectionId, filename, buffer);
+}
+
+export async function deletePhotoFile(filePath: string): Promise<void> {
+  if (filePath.startsWith("http")) {
+    const { del } = await import("@vercel/blob");
+    await del(filePath).catch(() => {});
+    return;
+  }
+
+  const relative = filePath.replace(/^\/api\/uploads\//, "");
+  await unlink(path.join(UPLOADS_ROOT, relative)).catch(() => {});
 }

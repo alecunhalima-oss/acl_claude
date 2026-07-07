@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { prisma } from "@/lib/prisma";
-import { savePhoto } from "@/lib/storage";
+import { savePhoto, deletePhotoFile } from "@/lib/storage";
 import { calcularPopulacao } from "@/lib/population";
 import type { Banco, PessoaExtra } from "@/lib/population";
 import { auth } from "@/lib/auth";
@@ -187,6 +187,7 @@ export async function uploadInspectionPhoto(
 }
 
 export async function deleteInspectionPhoto(photoId: string, inspectionId: string) {
-  await prisma.photo.delete({ where: { id: photoId } });
+  const photo = await prisma.photo.delete({ where: { id: photoId } });
+  await deletePhotoFile(photo.filePath);
   revalidatePath(`/vistorias/${inspectionId}`);
 }
