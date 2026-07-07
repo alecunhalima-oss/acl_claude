@@ -1,0 +1,189 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  ADMIN
+  INSPETOR
+}
+
+model User {
+  id           String   @id @default(cuid())
+  name         String
+  email        String   @unique
+  passwordHash String
+  role         Role     @default(INSPETOR)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  inspections Inspection[] @relation("InspectionInspector")
+}
+
+model Client {
+  id                   String   @id @default(cuid())
+  nome                 String
+  endereco             String
+  bairro               String?
+  cidade               String?
+  telefone             String?
+  email                String?
+  cnpj                 String?
+  responsavelLegal     String?
+  avcbAnteriorNumero   String?
+  projetoTecnicoNumero String?
+  createdAt            DateTime @default(now())
+  updatedAt            DateTime @updatedAt
+
+  inspections Inspection[]
+
+  @@index([nome])
+}
+
+enum StatusVistoria {
+  RASCUNHO
+  CONCLUIDA
+}
+
+enum TipoAssento {
+  CADEIRAS
+  BANCOS
+  MISTO
+}
+
+enum TipoGlp {
+  P13
+  P45
+  CENTRAL
+}
+
+model Inspection {
+  id     String         @id @default(cuid())
+  status StatusVistoria @default(RASCUNHO)
+
+  clientId String
+  client   Client @relation(fields: [clientId], references: [id], onDelete: Cascade)
+
+  inspetorId String?
+  inspetor   User?   @relation("InspectionInspector", fields: [inspetorId], references: [id])
+
+  dataVistoria DateTime @default(now())
+
+  // 1. Dados da edificação (snapshot no momento da vistoria)
+  nomeIgreja           String
+  endereco             String
+  responsavel          String?
+  telefone             String?
+  areaConstruidaM2     Float?
+  numPavimentos        Int?
+  alturaM              Float?
+  avcbAnteriorNumero   String?
+  projetoTecnicoNumero String?
+
+  // 2. Cálculo de população
+  tipoAssento         TipoAssento @default(CADEIRAS)
+  numCadeiras         Int?
+  pessoasExtras       Json? // [{ label: "Músicos", quantidade: 10 }, ...]
+  bancos              Json? // [{ comprimentoM: 4, quantidade: 30 }, ...]
+  populacaoCalculada  Int?
+  alertaLotacao       Boolean @default(false)
+
+  // 3. Saídas de emergência
+  saidaUnica            Boolean?
+  larguraPortaCm        Float?
+  portaAbreSentidoFuga  Boolean?
+  possuiBarraAntipanico Boolean?
+  corredoresLivres      Boolean?
+
+  // 4. Extintores
+  extintorQuantidade         Int?
+  extintorTipos              Json? // [{ tipo: "ABC", validade: "2026-05-01" }, ...]
+  extintorProximoEntrada     Boolean?
+  extintorDistanciaMaximaOk  Boolean?
+
+  // 5. Iluminação de emergência
+  iluminacaoPossui               Boolean?
+  iluminacaoFuncionando          Boolean?
+  iluminacaoDistanciaLuminarias  Float?
+
+  // 6. Sinalização
+  sinalizacaoSaida         Boolean?
+  sinalizacaoExtintor      Boolean?
+  sinalizacaoProibidoFumar Boolean?
+  sinalizacaoRiscoEletrico Boolean?
+  sinalizacaoLotacaoMaxima Boolean?
+
+  // 7. GLP
+  glpExisteCozinha       Boolean?
+  glpQuantidadeBotijoes  Int?
+  glpTipo                TipoGlp?
+  glpCentralExterna      Boolean?
+  glpPlacaInflamavel     Boolean?
+  glpPlacaProibidoFumar  Boolean?
+
+  // 8. Instalação elétrica
+  eletricaQuadroIdentificado  Boolean?
+  eletricaSemImprovisacoes    Boolean?
+  eletricaSemFiosAparentes    Boolean?
+  eletricaPlacaRiscoEletrico  Boolean?
+
+  // 9. CMAR (acabamentos)
+  cmarMadeira            Boolean?
+  cmarForroPvc           Boolean?
+  cmarEspumaAcustica     Boolean?
+  cmarCortinas           Boolean?
+  cmarPaineisDecorativos Boolean?
+
+  // 10. Documentos para renovação
+  docAvcbAnterior       Boolean?
+  docProjeto            Boolean?
+  docIptu               Boolean?
+  docCnpj               Boolean?
+  docResponsavelLegal   Boolean?
+
+  // Observações finais / pendências / conclusão
+  observacoes String?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  photos Photo[]
+  report GeneratedReport?
+
+  @@index([clientId])
+}
+
+enum SecaoFoto {
+  FACHADA
+  SALAO
+  EXTINTORES
+  ILUMINACAO
+  SAIDAS
+  QUADRO_ELETRICO
+  GLP
+  PENDENCIAS
+}
+
+model Photo {
+  id           String    @id @default(cuid())
+  inspectionId String
+  inspection   Inspection @relation(fields: [inspectionId], references: [id], onDelete: Cascade)
+  secao        SecaoFoto
+  filePath     String
+  legenda      String?
+  createdAt    DateTime  @default(now())
+
+  @@index([inspectionId])
+}
+
+model GeneratedReport {
+  id           String     @id @default(cuid())
+  inspectionId String     @unique
+  inspection   Inspection @relation(fields: [inspectionId], references: [id], onDelete: Cascade)
+  filePath     String
+  generatedAt  DateTime   @default(now())
+}
