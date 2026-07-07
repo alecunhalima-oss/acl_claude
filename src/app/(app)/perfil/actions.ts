@@ -22,14 +22,24 @@ export async function updateProfile(
   const id = await currentUserId();
 
   const name = String(formData.get("name") ?? "").trim();
+  const email = String(formData.get("email") ?? "").trim().toLowerCase();
   const telefone = String(formData.get("telefone") ?? "").trim() || null;
   const cargo = String(formData.get("cargo") ?? "").trim() || null;
 
   if (!name) return { error: "O nome é obrigatório." };
+  if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+    return { error: "Informe um e-mail válido." };
+  }
+
+  const taken = await prisma.user.findFirst({
+    where: { email, NOT: { id } },
+    select: { id: true },
+  });
+  if (taken) return { error: "Este e-mail já está em uso por outro usuário." };
 
   await prisma.user.update({
     where: { id },
-    data: { name, telefone, cargo },
+    data: { name, email, telefone, cargo },
   });
 
   revalidatePath("/perfil");

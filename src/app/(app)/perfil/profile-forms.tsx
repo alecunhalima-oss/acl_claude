@@ -100,15 +100,12 @@ function InfoCard({ user }: { user: UserDto }) {
         <Field label="Nome" name="name" defaultValue={user.name} required />
         <Field label="Cargo / função" name="cargo" defaultValue={user.cargo ?? ""} placeholder="Ex: Inspetor técnico" />
         <Field label="Telefone" name="telefone" defaultValue={user.telefone ?? ""} placeholder="(00) 00000-0000" />
-        <div className="flex flex-col gap-1">
-          <label className="text-sm font-medium text-zinc-700">E-mail</label>
-          <input
-            value={user.email}
-            disabled
-            className="rounded-lg border border-zinc-200 bg-zinc-50 px-3 py-2 text-sm text-zinc-400"
-          />
-        </div>
+        <Field label="E-mail (login)" name="email" type="email" defaultValue={user.email} required />
       </div>
+      <p className="mt-2 text-xs text-zinc-400">
+        Ao trocar o e-mail, use o novo endereço no próximo login (a senha
+        continua a mesma).
+      </p>
 
       <div className="mt-4 flex items-center gap-3">
         <button
