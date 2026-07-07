@@ -47,20 +47,37 @@ export async function updateProfile(
   return { ok: true };
 }
 
-export async function updateProfilePhoto(formData: FormData): Promise<void> {
-  const id = await currentUserId();
-  const file = formData.get("file") as File | null;
-  if (!file || file.size === 0) return;
+export async function updateProfilePhoto(
+  _prevState: ProfileState,
+  formData: FormData
+): Promise<ProfileState> {
+  try {
+    const id = await currentUserId();
+    const file = formData.get("file") as File | null;
+    if (!file || file.size === 0) return {};
 
-  const user = await prisma.user.findUnique({ where: { id } });
-  const newPath = await saveUserPhoto(id, file);
+    if (!file.type.startsWith("image/")) {
+      return { error: "Selecione um arquivo de imagem." };
+    }
 
-  await prisma.user.update({ where: { id }, data: { photoPath: newPath } });
+    const user = await prisma.user.findUnique({ where: { id } });
+    const newPath = await saveUserPhoto(id, file);
 
-  if (user?.photoPath) await deletePhotoFile(user.photoPath);
+    await prisma.user.update({ where: { id }, data: { photoPath: newPath } });
 
-  revalidatePath("/perfil");
-  revalidatePath("/", "layout");
+    if (user?.photoPath) await deletePhotoFile(user.photoPath);
+
+    revalidatePath("/perfil");
+    revalidatePath("/", "layout");
+    return { ok: true };
+  } catch (e) {
+    return {
+      error:
+        e instanceof Error && e.message.includes("BLOB_READ_WRITE_TOKEN")
+          ? "Não foi possível enviar a foto: armazenamento de imagens não configurado no servidor."
+          : "Não foi possível enviar a foto. Tente novamente.",
+    };
+  }
 }
 
 export async function removeProfilePhoto(): Promise<void> {

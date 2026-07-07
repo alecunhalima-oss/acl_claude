@@ -33,6 +33,10 @@ export function ProfileForms({ user }: { user: UserDto }) {
 
 function PhotoCard({ user }: { user: UserDto }) {
   const formRef = useRef<HTMLFormElement>(null);
+  const [state, formAction, pending] = useActionState<ProfileState, FormData>(
+    updateProfilePhoto,
+    {}
+  );
 
   const initials = user.name
     .split(" ")
@@ -58,15 +62,16 @@ function PhotoCard({ user }: { user: UserDto }) {
 
       <div className="flex flex-col gap-2">
         <p className="text-sm font-medium text-zinc-700">Foto de perfil</p>
-        <div className="flex flex-wrap gap-2">
-          <form ref={formRef} action={updateProfilePhoto}>
+        <div className="flex flex-wrap items-center gap-2">
+          <form ref={formRef} action={formAction}>
             <label className="cursor-pointer rounded-lg bg-acl-navy px-3 py-1.5 text-xs font-semibold text-white hover:bg-acl-navy-dark">
-              Trocar foto
+              {pending ? "Enviando..." : "Trocar foto"}
               <input
                 type="file"
                 name="file"
                 accept="image/*"
                 className="hidden"
+                disabled={pending}
                 onChange={() => formRef.current?.requestSubmit()}
               />
             </label>
@@ -82,6 +87,7 @@ function PhotoCard({ user }: { user: UserDto }) {
             </form>
           )}
         </div>
+        {state.error && <p className="text-xs text-acl-red">{state.error}</p>}
       </div>
     </div>
   );

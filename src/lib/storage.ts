@@ -39,6 +39,14 @@ async function saveFile(folder: string, file: File): Promise<string> {
     return blob.url;
   }
 
+  // On Vercel the filesystem is read-only, so disk storage can't work without
+  // the Blob token. Fail with a clear message instead of an opaque EROFS crash.
+  if (process.env.VERCEL) {
+    throw new Error(
+      "Armazenamento de imagens não configurado: variável BLOB_READ_WRITE_TOKEN ausente no projeto."
+    );
+  }
+
   return saveToLocalDisk(folder, filename, buffer);
 }
 
